@@ -1,0 +1,1830 @@
+<!DOCTYPE html>
+<html lang="ca"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Memory</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --surface-color: #1e1e1e;
+            --primary-color: #bb86fc;
+            --primary-hover: #9955eb;
+            --accent-color: #03dac6;
+            --text-color: #e0e0e0;
+            --text-muted: #a0a0a0;
+            --card-back: #2d2d2d;
+            --card-front-bg: #1e1e1e;
+            --border-color: #333333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            height: 100dvh;
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+
+        /* Pantalla Inicial / Menú de Selecció */
+        #start-screen, #lang-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: var(--surface-color);
+            padding: 40px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+            max-width: 400px;
+            width: 90%;
+            text-align: center;
+            z-index: 50;
+        }
+
+        #start-screen h1, #lang-screen h1 {
+            font-size: 2rem;
+            margin-bottom: 5px;
+        }
+
+        #start-screen .subtitle, #lang-screen .subtitle {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-bottom: 30px;
+        }
+
+        .menu-btn {
+            background-color: var(--primary-color);
+            color: #121212;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: bold;
+            width: 100%;
+            margin-bottom: 15px;
+            transition: background 0.2s;
+        }
+
+        .menu-btn:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .menu-btn.config {
+            background-color: #333;
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+        }
+
+        .menu-btn.config:hover {
+            background-color: #444;
+        }
+
+        /* Joc actiu */
+        #game-container {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 800px;
+            height: 100%;
+            min-height: 0;
+            justify-content: flex-start;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 5px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-title-container {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        header h1 {
+            color: var(--text-color);
+            margin: 0;
+            font-size: 1.5rem;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            margin-top: 2px;
+        }
+
+        /* Barra d'estat superior (Temporitzador i Moviments a dalt de les cartes) */
+        #top-status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            margin-bottom: 8px;
+            padding: 4px 10px;
+            box-sizing: border-box;
+        }
+
+        .status-box {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: var(--text-color);
+            background: #252525;
+            padding: 6px 14px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+        }
+
+        #timer-container {
+            background: rgba(3, 218, 198, 0.15);
+            border: 1.5px solid var(--accent-color);
+            color: var(--accent-color);
+            font-size: 1.3rem;
+            box-shadow: 0 0 10px rgba(3, 218, 198, 0.2);
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: #121212;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        /* Tauler de joc ajustat (2 files, 5 columnes) */
+        #game-board {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-content: center;
+            gap: 10px;
+            width: 100%;
+            flex: 1 1 0;
+            min-height: 0;
+            perspective: 1000px;
+            box-sizing: border-box;
+            padding: 5px;
+            overflow: hidden;
+        }
+
+        .card {
+            flex: 0 0 auto;
+            width: 100px;
+            height: 100px;
+            background-color: transparent;
+            cursor: pointer;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.5s;
+        }
+
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+            font-size: var(--card-font, 1.2rem);
+            word-break: break-word;
+            text-align: center;
+            padding: 5px;
+            box-sizing: border-box;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+
+        .card-front {
+            background-color: var(--card-back);
+            color: var(--text-color);
+            background-size: cover;
+            background-repeat: no-repeat;
+            background-position: center;
+        }
+
+        .card-back-face {
+            background-color: var(--card-front-bg);
+            color: var(--text-color);
+            transform: rotateY(180deg);
+            background-size: cover;
+            background-repeat: no-repeat;
+            background-position: center;
+        }
+
+        /* Panells (Modal / Vistes) */
+        .panel {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .panel-content {
+            background: var(--surface-color);
+            color: var(--text-color);
+            padding: 20px;
+            border-radius: 10px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            max-height: 85vh;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+        }
+
+        .panel-content h2, .panel-content h3 {
+            color: var(--text-color);
+            margin-top: 0;
+        }
+
+        /* Sistema de Pestanyes */
+        .tab-buttons {
+            display: flex;
+            border-bottom: 2px solid var(--border-color);
+            margin-bottom: 15px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            background: transparent;
+            color: var(--text-muted);
+            border: none;
+            padding: 8px 5px;
+            border-radius: 0;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: bold;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .tab-btn:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-color);
+        }
+
+        .tab-btn.active {
+            color: var(--primary-color);
+            border-bottom-color: var(--primary-color);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 4px;
+            font-weight: bold;
+            color: var(--text-color);
+            font-size: 0.9rem;
+        }
+
+        .form-group input, .form-group textarea, .form-group select, .pair-item input, .pair-item select {
+            width: 100%;
+            padding: 6px;
+            box-sizing: border-box;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background-color: #2a2a2a;
+            color: var(--text-color);
+        }
+
+        .pair-item {
+            border: 1px solid var(--border-color);
+            padding: 8px;
+            margin-bottom: 8px;
+            border-radius: 5px;
+            background: #252525;
+        }
+
+        .pin-inputs {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin: 15px 0;
+        }
+
+        .pin-inputs input {
+            width: 45px;
+            height: 45px;
+            font-size: 1.5rem;
+            text-align: center;
+            background-color: #2a2a2a;
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+        }
+
+        .json-box {
+            background: #252525;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .json-box p {
+            margin-top: 0;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .card-caption {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            padding: 4px 6px;
+            background: rgba(0, 0, 0, 0.65);
+            color: #fff;
+            font-size: calc(var(--card-font, 1.2rem) * 0.6);
+            line-height: 1.15;
+            text-align: center;
+        }
+
+        .sound-badge {
+            position: absolute;
+            top: 4px;
+            right: 6px;
+            font-size: 0.9rem;
+            opacity: 0.85;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+        }
+
+        .p-sound-row {
+            display: flex;
+            gap: 6px;
+            margin-top: 4px;
+        }
+
+        .p-sound-row .p-sound {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .p-sound-row button {
+            padding: 4px 8px;
+            font-size: 0.8rem;
+            background-color: #03dac6;
+            color: #121212;
+            white-space: nowrap;
+        }
+
+        #toast {
+            display: none;
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            max-width: 90%;
+            background: #cf6679;
+            color: #121212;
+            font-weight: bold;
+            padding: 10px 16px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            z-index: 300;
+            text-align: center;
+        }
+
+        /* Celebració */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 150;
+            display: none;
+        }
+
+        #win-panel .panel-content {
+            text-align: center;
+            padding: 30px 25px;
+            animation: win-pop 0.5s ease-out;
+        }
+
+        #win-panel h2 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            color: var(--accent-color);
+        }
+
+        #win-panel p {
+            font-size: 1.1rem;
+            margin: 0 0 22px;
+        }
+
+        #win-panel .win-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        @keyframes win-pop {
+            from { transform: scale(0.6); opacity: 0; }
+            to   { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Pàgina d'inici: selecció d'idioma (primera pantalla) -->
+    <div id="lang-screen" style="display: flex;">
+        <h1>Memory</h1>
+        <div class="subtitle" style="margin-bottom: 20px;">Miguel Castellá</div>
+        <p style="margin: 0 0 20px; color: var(--text-muted);">🌐 Tria l'idioma · Elige el idioma · Choose your language</p>
+        <button class="menu-btn" onclick="setLanguage('va')">Valencià</button>
+        <button class="menu-btn" onclick="setLanguage('es')">Castellano</button>
+        <button class="menu-btn" onclick="setLanguage('en')">English</button>
+    </div>
+
+    <!-- Pantalla de Selecció de Mode -->
+    <div id="start-screen" style="display: none;">
+        <h1>Memory</h1>
+        <div class="subtitle" style="margin-bottom: 20px;" data-i18n="createdBy">Creat per Miguel Castellá</div>
+        <button class="menu-btn" onclick="startGame(false)" data-i18n="noTimer">🎮 Sense Temporitzador</button>
+        <button class="menu-btn" onclick="startGame(true)" data-i18n="withTimer">⏱️ Amb Temporitzador</button>
+        <button class="menu-btn config" onclick="openPinModal()" data-i18n="config">⚙️ Configuració</button>
+        <button class="menu-btn config" onclick="showLanguageScreen()" data-i18n="changeLang">🌐 Canviar idioma</button>
+    </div>
+
+    <!-- Contenidor del Joc Actiu -->
+    <div id="game-container" style="display: none;">
+        <header>
+            <div class="header-title-container">
+                <h1>Memory</h1>
+                <div class="subtitle" data-i18n="createdBy">Creat per Miguel Castellá</div>
+            </div>
+            <button onclick="returnToMenu()" style="background-color: #444; color: #fff;" data-i18n="backToMenu">Torna al Menú</button>
+        </header>
+
+        <!-- Secció Superior d'Estat (Sobre les cartes) -->
+        <div id="top-status-bar">
+            <div class="status-box"><span data-i18n="moves">Moviments:</span> <span id="moves">0</span></div>
+            <div id="timer-container" class="status-box" style="display: none;">⏱️ <span id="timer">0</span>s</div>
+        </div>
+
+        <div id="game-board" style="--card-font: 36px;"></div>
+    </div>
+
+    <!-- Celebració de victòria -->
+    <div id="toast" style="display: none;"></div>
+    <canvas id="confetti-canvas" width="1280" height="604" style="display: none;"></canvas>
+    <div id="win-panel" class="panel" style="display: none;">
+        <div class="panel-content">
+            <h2 data-i18n="winTitle">🎉 Felicitats!</h2>
+            <p id="win-msg">Has completat totes les parelles amb 1 moviments.</p>
+            <div class="win-buttons">
+                <button onclick="playAgain()" style="background-color: #03dac6; color: #121212;" data-i18n="playAgain">🔄 Tornar a jugar</button>
+                <button onclick="returnToMenu()" style="background-color: #444; color: #fff;" data-i18n="backToMenu">Torna al Menú</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal per introduir el PIN -->
+    <div id="pin-modal" class="panel" style="display: none;">
+        <div class="panel-content" style="text-align: center;">
+            <h2 data-i18n="restricted">Accés Restringit</h2>
+            <p data-i18n="enterPin">Introdueix el PIN de 4 números:</p>
+            <div class="pin-inputs">
+                <input type="password" maxlength="1" class="pin-digit" autofocus="">
+                <input type="password" maxlength="1" class="pin-digit">
+                <input type="password" maxlength="1" class="pin-digit">
+                <input type="password" maxlength="1" class="pin-digit">
+            </div>
+            <button onclick="checkPin()" data-i18n="enter">Entrar</button>
+            <button onclick="closeModals()" style="background-color: #444; color: #fff; margin-left: 10px;" data-i18n="cancel">Cancel·lar</button>
+        </div>
+    </div>
+
+    <!-- Panell de Configuració -->
+    <div id="config-panel" class="panel" style="display: none;">
+        <div class="panel-content">
+            <h2 data-i18n="configTitle">Configuració del Joc</h2>
+
+            <!-- Pestanyes -->
+            <div class="tab-buttons">
+                <button class="tab-btn" onclick="switchTab('cards-tab', this)" data-i18n="tabCards">Cartes</button>
+                <button class="tab-btn" onclick="switchTab('time-tab', this)" data-i18n="tabTime">Temps límit</button>
+                <button class="tab-btn active" onclick="switchTab('json-tab', this)" data-i18n="tabSave">Guardar/Carregar</button>
+            </div>
+
+            <!-- Pestanya 1: Personalitzar Cartes -->
+            <div id="cards-tab" class="tab-content">
+                <div class="form-group">
+                    <label for="config-back-url" data-i18n="backUrlLabel">URL de la imatge per al dors de les cartes:</label>
+                    <input type="text" id="config-back-url" data-i18n-ph="phBackUrl" placeholder="https://exemple.com/imatge.jpg">
+                </div>
+
+                <h3 data-i18n="pairsTitle">Parelles de cartes (5 parelles = 10 cartes)</h3>
+                <div id="pairs-container"></div>
+                <button onclick="addPairField()" style="margin-bottom: 15px; background-color: #03dac6; color: #121212;" data-i18n="addPair">Afegir altra parella</button>
+            </div>
+
+            <!-- Pestanya 2: Temps límit del temporitzador -->
+            <div id="time-tab" class="tab-content">
+                <div class="form-group">
+                    <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                        <input type="checkbox" id="config-timer-enabled" style="width: auto;"> <span data-i18n="timerEnable">Activar límit de temps per al mode temporitzador</span>
+                    </label>
+                </div>
+                <div class="form-group" style="margin-top: 15px;">
+                    <label for="config-timer-limit" data-i18n="timerLimit">Temps límit (en segons):</label>
+                    <input type="number" id="config-timer-limit" min="5" value="60">
+                </div>
+            </div>
+
+            <!-- Pestanya 3: Guardar i Carregar JSON / HTML -->
+            <div id="json-tab" class="tab-content active">
+                <div class="json-box">
+                    <h3 data-i18n="jsonTitle">Exportar / Importar JSON</h3>
+                    <p data-i18n="jsonP">Guarda o recupera la configuració mitjançant un arxiu de dades.</p>
+                    <div style="display: flex; gap: 10px;">
+                        <button onclick="exportConfigJson()" style="background-color: #03dac6; color: #121212; flex: 1;" data-i18n="downloadJson">📥 Descarregar JSON</button>
+                        <button onclick="document.getElementById('import-json-file').click()" style="background-color: #03dac6; color: #121212; flex: 1;" data-i18n="loadJson">📤 Carregar JSON</button>
+                    </div>
+                    <input type="file" id="import-json-file" accept=".json" style="display: none;" onchange="importConfigJson(event)">
+                </div>
+
+                <div class="json-box">
+                    <h3 data-i18n="genTitle">Generar Joc Independent</h3>
+                    <p data-i18n="genP">Crea i descarrega un nou arxiu HTML amb la configuració actual integrada.</p>
+                    <button onclick="exportConfigHtml()" style="background-color: #03dac6; color: #121212; width: 100%;" data-i18n="genBtn">🌐 Generar i Descarregar HTML</button>
+                </div>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 15px; border-top: 1px solid var(--border-color); padding-top: 15px;">
+                <button onclick="saveConfig()" style="background-color: #03dac6; color: #121212;" data-i18n="saveRestart">Guardar i Reiniciar</button>
+                <button onclick="closeModals()" style="background-color: #cf6679; color: #121212;" data-i18n="close">Tancar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /*CONFIG_START*/
+        let gameConfig = {
+    "cardBackImg": "",
+    "timerEnabled": true,
+    "timerLimit": 60,
+    "isDefault": false,
+    "pairs": [
+        {
+            "type": "image",
+            "content": "https://static.wixstatic.com/media/a6e1f9_66bfe4d7e9b344878fe3bbedc7a6590d~mv2.png/v1/fill/w_286,h_286,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/a6e1f9_66bfe4d7e9b344878fe3bbedc7a6590d~mv2.png",
+            "label": "",
+            "sound": "",
+            "matchId": 1
+        },
+        {
+            "type": "image",
+            "content": "https://static.wixstatic.com/media/a6e1f9_2e28850c14ea46f4bac0bd88889a62b5~mv2.png/v1/fill/w_286,h_286,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/a6e1f9_2e28850c14ea46f4bac0bd88889a62b5~mv2.png",
+            "label": "",
+            "sound": "",
+            "matchId": 1
+        },
+        {
+            "type": "image",
+            "content": "https://static.wixstatic.com/media/a6e1f9_0b96197fa06445baaa9bfcf8c95cf6ec~mv2.png/v1/fill/w_286,h_286,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/a6e1f9_0b96197fa06445baaa9bfcf8c95cf6ec~mv2.png",
+            "label": "",
+            "sound": "",
+            "matchId": 2
+        },
+        {
+            "type": "image",
+            "content": "https://static.wixstatic.com/media/a6e1f9_761e8284c3ed4d91a18ced90cec64417~mv2.png/v1/fill/w_286,h_286,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/a6e1f9_761e8284c3ed4d91a18ced90cec64417~mv2.png",
+            "label": "",
+            "sound": "",
+            "matchId": 2
+        },
+        {
+            "type": "image",
+            "content": "https://static.wixstatic.com/media/a6e1f9_8ff606340d5f40d78bb02168a52cae0e~mv2.png/v1/fill/w_286,h_286,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/a6e1f9_8ff606340d5f40d78bb02168a52cae0e~mv2.png",
+            "label": "",
+            "sound": "",
+            "matchId": 3
+        },
+        {
+            "type": "image",
+            "content": "https://static.wixstatic.com/media/a6e1f9_756a70dbacd44fc7bdd71b8dd5b8bdb0~mv2.png/v1/fill/w_286,h_286,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/a6e1f9_756a70dbacd44fc7bdd71b8dd5b8bdb0~mv2.png",
+            "label": "",
+            "sound": "",
+            "matchId": 3
+        },
+        {
+            "type": "image",
+            "content": "https://static.wixstatic.com/media/a6e1f9_f10cb43dbaf347f4b155237a4793d579~mv2.png/v1/fill/w_286,h_286,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/a6e1f9_f10cb43dbaf347f4b155237a4793d579~mv2.png",
+            "label": "",
+            "sound": "",
+            "matchId": 4
+        },
+        {
+            "type": "image",
+            "content": "https://static.wixstatic.com/media/a6e1f9_6c44bf03633c487fa77001ffdecf6f26~mv2.png/v1/fill/w_286,h_286,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/a6e1f9_6c44bf03633c487fa77001ffdecf6f26~mv2.png",
+            "label": "",
+            "sound": "",
+            "matchId": 4
+        },
+        {
+            "type": "image",
+            "content": "https://static.wixstatic.com/media/a6e1f9_fae9be678dc145c9b7a1d7a5ece551b2~mv2.png/v1/fill/w_286,h_286,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/a6e1f9_fae9be678dc145c9b7a1d7a5ece551b2~mv2.png",
+            "label": "",
+            "sound": "",
+            "matchId": 5
+        },
+        {
+            "type": "image",
+            "content": "https://static.wixstatic.com/media/a6e1f9_142beddacf0043569a1967be867f2876~mv2.png/v1/fill/w_286,h_286,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/a6e1f9_142beddacf0043569a1967be867f2876~mv2.png",
+            "label": "",
+            "sound": "",
+            "matchId": 5
+        },
+        {
+            "type": "image",
+            "content": "https://static.wixstatic.com/media/a6e1f9_2d41942ca9864a019a68881524e669c9~mv2.png/v1/fill/w_286,h_286,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/a6e1f9_2d41942ca9864a019a68881524e669c9~mv2.png",
+            "label": "",
+            "sound": "",
+            "matchId": 6
+        },
+        {
+            "type": "image",
+            "content": "https://static.wixstatic.com/media/a6e1f9_36a2050a5f6043efb63f8fe770a2d0ee~mv2.png/v1/fill/w_286,h_286,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/a6e1f9_36a2050a5f6043efb63f8fe770a2d0ee~mv2.png",
+            "label": "",
+            "sound": "",
+            "matchId": 6
+        }
+    ]
+};
+        /*CONFIG_END*/
+
+
+        /* ================= Idiomes / Languages / Idiomas ================= */
+        const TRANSLATIONS = {
+            va: {
+                htmlLang: 'ca',
+                winTitle: '🎉 Felicitats!',
+                winMsg: (n) => `Has completat totes les parelles amb ${n} moviments.`,
+                playAgain: '🔄 Tornar a jugar',
+                pageTitle: 'Joc del Memory Personalitzat',
+                createdBy: 'Creat per Miguel Castellá',
+                noTimer: '🎮 Sense Temporitzador',
+                withTimer: '⏱️ Amb Temporitzador',
+                config: '⚙️ Configuració',
+                changeLang: '🌐 Canviar idioma',
+                backToMenu: 'Torna al Menú',
+                moves: 'Moviments:',
+                restricted: 'Accés Restringit',
+                enterPin: 'Introdueix el PIN de 4 números:',
+                enter: 'Entrar',
+                cancel: 'Cancel·lar',
+                wrongPin: 'Contrasenya incorrecta!',
+                configTitle: 'Configuració del Joc',
+                tabCards: 'Cartes',
+                tabTime: 'Temps límit',
+                tabSave: 'Guardar/Carregar',
+                backUrlLabel: 'URL de la imatge per al dors de les cartes:',
+                phBackUrl: 'https://exemple.com/imatge.jpg',
+                pairsTitle: 'Parelles de cartes (5 parelles = 10 cartes)',
+                addPair: 'Afegir altra parella',
+                timerEnable: 'Activar límit de temps per al mode temporitzador',
+                timerLimit: 'Temps límit (en segons):',
+                jsonTitle: 'Exportar / Importar JSON',
+                jsonP: 'Guarda o recupera la configuració mitjançant un arxiu de dades.',
+                downloadJson: '📥 Descarregar JSON',
+                loadJson: '📤 Carregar JSON',
+                genTitle: 'Generar Joc Independent',
+                genP: 'Crea i descarrega un nou arxiu HTML amb la configuració actual integrada.',
+                genBtn: '🌐 Generar i Descarregar HTML',
+                saveRestart: 'Guardar i Reiniciar',
+                close: 'Tancar',
+                pair: 'Parella',
+                remove: 'Eliminar',
+                elemA: 'Element A:',
+                elemB: 'Element B (Parella):',
+                optText: 'Text',
+                optImage: "URL d'Imatge",
+                optSound: 'Carta de so (URL)',
+                phSound: 'URL del so adjunt (opcional)...',
+                preview: '▶ Provar',
+                soundError: "No s'ha pogut reproduir el so. Comprova la URL (ha de ser un enllaç directe a un arxiu d'àudio).",
+                phContent: 'Contingut (text o URL)...',
+                phLabel: 'Text opcional...',
+                soundDefault: '🔊 So',
+                audioError: 'Error reproduint so:',
+                timeUp: "⏰ S'ha acabat el temps! Has perdut.",
+                win: (n) => `Felicitats! Has guanyat amb ${n} moviments.`,
+                needPair: 'Has de configurar almenys una parella vàlida.',
+                noPairsExport: 'No hi ha parelles vàlides per exportar.',
+                noPairsHtml: "No hi ha parelles vàlides per generar l'HTML.",
+                loaded: 'Configuració carregada correctament!',
+                badJson: "L'arxiu JSON no té un format vàlid.",
+                errJson: "Error al llegir l'arxiu JSON.",
+                defaultCards: ['Gat', 'Gos', 'Ànec', 'Vaca', 'Ós']
+            },
+            es: {
+                htmlLang: 'es',
+                winTitle: '🎉 ¡Felicidades!',
+                winMsg: (n) => `Has completado todas las parejas con ${n} movimientos.`,
+                playAgain: '🔄 Jugar de nuevo',
+                pageTitle: 'Juego de Memory Personalizado',
+                createdBy: 'Creado por Miguel Castellá',
+                noTimer: '🎮 Sin Temporizador',
+                withTimer: '⏱️ Con Temporizador',
+                config: '⚙️ Configuración',
+                changeLang: '🌐 Cambiar idioma',
+                backToMenu: 'Volver al Menú',
+                moves: 'Movimientos:',
+                restricted: 'Acceso Restringido',
+                enterPin: 'Introduce el PIN de 4 números:',
+                enter: 'Entrar',
+                cancel: 'Cancelar',
+                wrongPin: '¡Contraseña incorrecta!',
+                configTitle: 'Configuración del Juego',
+                tabCards: 'Cartas',
+                tabTime: 'Tiempo límite',
+                tabSave: 'Guardar/Cargar',
+                backUrlLabel: 'URL de la imagen para el dorso de las cartas:',
+                phBackUrl: 'https://ejemplo.com/imagen.jpg',
+                pairsTitle: 'Parejas de cartas (5 parejas = 10 cartas)',
+                addPair: 'Añadir otra pareja',
+                timerEnable: 'Activar límite de tiempo para el modo temporizador',
+                timerLimit: 'Tiempo límite (en segundos):',
+                jsonTitle: 'Exportar / Importar JSON',
+                jsonP: 'Guarda o recupera la configuración mediante un archivo de datos.',
+                downloadJson: '📥 Descargar JSON',
+                loadJson: '📤 Cargar JSON',
+                genTitle: 'Generar Juego Independiente',
+                genP: 'Crea y descarga un nuevo archivo HTML con la configuración actual integrada.',
+                genBtn: '🌐 Generar y Descargar HTML',
+                saveRestart: 'Guardar y Reiniciar',
+                close: 'Cerrar',
+                pair: 'Pareja',
+                remove: 'Eliminar',
+                elemA: 'Elemento A:',
+                elemB: 'Elemento B (Pareja):',
+                optText: 'Texto',
+                optImage: 'URL de Imagen',
+                optSound: 'Carta de sonido (URL)',
+                phSound: 'URL del sonido adjunto (opcional)...',
+                preview: '▶ Probar',
+                soundError: 'No se ha podido reproducir el sonido. Comprueba la URL (debe ser un enlace directo a un archivo de audio).',
+                phContent: 'Contenido (texto o URL)...',
+                phLabel: 'Texto opcional...',
+                soundDefault: '🔊 Sonido',
+                audioError: 'Error reproduciendo el sonido:',
+                timeUp: '⏰ ¡Se ha acabado el tiempo! Has perdido.',
+                win: (n) => `¡Felicidades! Has ganado con ${n} movimientos.`,
+                needPair: 'Debes configurar al menos una pareja válida.',
+                noPairsExport: 'No hay parejas válidas para exportar.',
+                noPairsHtml: 'No hay parejas válidas para generar el HTML.',
+                loaded: '¡Configuración cargada correctamente!',
+                badJson: 'El archivo JSON no tiene un formato válido.',
+                errJson: 'Error al leer el archivo JSON.',
+                defaultCards: ['Gato', 'Perro', 'Pato', 'Vaca', 'Oso']
+            },
+            en: {
+                htmlLang: 'en',
+                winTitle: '🎉 Congratulations!',
+                winMsg: (n) => `You matched all the pairs in ${n} moves.`,
+                playAgain: '🔄 Play again',
+                pageTitle: 'Custom Memory Game',
+                createdBy: 'Created by Miguel Castellá',
+                noTimer: '🎮 Without Timer',
+                withTimer: '⏱️ With Timer',
+                config: '⚙️ Settings',
+                changeLang: '🌐 Change language',
+                backToMenu: 'Back to Menu',
+                moves: 'Moves:',
+                restricted: 'Restricted Access',
+                enterPin: 'Enter the 4-digit PIN:',
+                enter: 'Enter',
+                cancel: 'Cancel',
+                wrongPin: 'Wrong password!',
+                configTitle: 'Game Settings',
+                tabCards: 'Cards',
+                tabTime: 'Time limit',
+                tabSave: 'Save/Load',
+                backUrlLabel: 'Image URL for the back of the cards:',
+                phBackUrl: 'https://example.com/image.jpg',
+                pairsTitle: 'Card pairs (5 pairs = 10 cards)',
+                addPair: 'Add another pair',
+                timerEnable: 'Enable time limit for timer mode',
+                timerLimit: 'Time limit (in seconds):',
+                jsonTitle: 'Export / Import JSON',
+                jsonP: 'Save or restore the settings using a data file.',
+                downloadJson: '📥 Download JSON',
+                loadJson: '📤 Load JSON',
+                genTitle: 'Generate Standalone Game',
+                genP: 'Create and download a new HTML file with the current settings built in.',
+                genBtn: '🌐 Generate and Download HTML',
+                saveRestart: 'Save and Restart',
+                close: 'Close',
+                pair: 'Pair',
+                remove: 'Remove',
+                elemA: 'Element A:',
+                elemB: 'Element B (Match):',
+                optText: 'Text',
+                optImage: 'Image URL',
+                optSound: 'Sound card (URL)',
+                phSound: 'Attached sound URL (optional)...',
+                preview: '▶ Test',
+                soundError: 'Could not play the sound. Check the URL (it must be a direct link to an audio file).',
+                phContent: 'Content (text or URL)...',
+                phLabel: 'Optional text...',
+                soundDefault: '🔊 Sound',
+                audioError: 'Error playing sound:',
+                timeUp: "⏰ Time's up! You lost.",
+                win: (n) => `Congratulations! You won in ${n} moves.`,
+                needPair: 'You must set up at least one valid pair.',
+                noPairsExport: 'There are no valid pairs to export.',
+                noPairsHtml: 'There are no valid pairs to generate the HTML.',
+                loaded: 'Settings loaded successfully!',
+                badJson: 'The JSON file does not have a valid format.',
+                errJson: 'Error reading the JSON file.',
+                defaultCards: ['Cat', 'Dog', 'Duck', 'Cow', 'Bear']
+            }
+        };
+
+        let currentLang = 'va';
+
+        function t(key, ...args) {
+            const val = TRANSLATIONS[currentLang][key];
+            return typeof val === 'function' ? val(...args) : val;
+        }
+
+        function buildDefaultPairs() {
+            const pairs = [];
+            t('defaultCards').forEach((name, i) => {
+                pairs.push({ type: 'text', content: name, matchId: i + 1 });
+                pairs.push({ type: 'text', content: name, matchId: i + 1 });
+            });
+            return pairs;
+        }
+
+        function applyLanguage() {
+            document.documentElement.lang = t('htmlLang');
+            document.title = t('pageTitle');
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                el.textContent = t(el.dataset.i18n);
+            });
+            document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+                el.placeholder = t(el.dataset.i18nPh);
+            });
+            // Les cartes per defecte s'adapten a l'idioma (si l'usuari no les ha personalitzat)
+            if (gameConfig.isDefault) {
+                gameConfig.pairs = buildDefaultPairs();
+            }
+        }
+
+        function setLanguage(lang) {
+            currentLang = lang;
+            applyLanguage();
+            document.getElementById('lang-screen').style.display = 'none';
+            document.getElementById('start-screen').style.display = 'flex';
+        }
+
+        function showLanguageScreen() {
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('lang-screen').style.display = 'flex';
+        }
+
+        let flippedCards = [];
+        let matchedPairs = 0;
+        let moves = 0;
+        let isLocked = false;
+        let timerInterval = null;
+        let secondsElapsed = 0;
+        let useTimer = false;
+
+        window.onload = () => {
+            // Sempre s'obri amb la pàgina de selecció d'idioma
+            document.getElementById('lang-screen').style.display = 'flex';
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('game-container').style.display = 'none';
+            closeModals();
+            setupPinInputs();
+            setupGlobalKeyEvents();
+        };
+
+        function startGame(withTimer) {
+            useTimer = withTimer;
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('game-container').style.display = 'flex';
+            
+            const timerContainer = document.getElementById('timer-container');
+            if (useTimer) {
+                timerContainer.style.display = 'flex';
+            } else {
+                timerContainer.style.display = 'none';
+            }
+
+            initGame();
+        }
+
+        function returnToMenu() {
+            clearInterval(timerInterval);
+            stopCardSounds();
+            stopCelebration();
+            flippedCards = [];
+            isLocked = false;
+            closeModals();
+            document.getElementById('game-container').style.display = 'none';
+            document.getElementById('start-screen').style.display = 'flex';
+        }
+
+        function switchTab(tabId, btnElem) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+
+            document.getElementById(tabId).classList.add('active');
+            btnElem.classList.add('active');
+        }
+
+        function setupGlobalKeyEvents() {
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    const pinModal = document.getElementById('pin-modal');
+                    const configPanel = document.getElementById('config-panel');
+                    const winPanel = document.getElementById('win-panel');
+                    if (pinModal.style.display === 'flex' || configPanel.style.display === 'flex') {
+                        closeModals();
+                    } else if (winPanel.style.display === 'flex') {
+                        returnToMenu();
+                    } else if (document.getElementById('game-container').style.display === 'flex') {
+                        returnToMenu();
+                    } else if (document.getElementById('start-screen').style.display === 'flex') {
+                        showLanguageScreen();
+                    }
+                }
+            });
+        }
+
+        function initGame() {
+            const board = document.getElementById('game-board');
+            board.innerHTML = '';
+            stopCardSounds();
+            flippedCards = [];
+            isLocked = false;
+            moves = 0;
+            matchedPairs = 0;
+            document.getElementById('moves').textContent = moves;
+
+            clearInterval(timerInterval);
+            secondsElapsed = 0;
+            
+            if (useTimer) {
+                let timeLeft = gameConfig.timerEnabled ? gameConfig.timerLimit : 0;
+                document.getElementById('timer').textContent = useTimer && gameConfig.timerEnabled ? timeLeft : secondsElapsed;
+                
+                timerInterval = setInterval(() => {
+                    if (gameConfig.timerEnabled) {
+                        timeLeft--;
+                        document.getElementById('timer').textContent = timeLeft;
+                        if (timeLeft <= 0) {
+                            clearInterval(timerInterval);
+                            isLocked = true;
+                            alert(t('timeUp'));
+                            returnToMenu();
+                        }
+                    } else {
+                        secondsElapsed++;
+                        document.getElementById('timer').textContent = secondsElapsed;
+                    }
+                }, 1000);
+            }
+
+            let cardsData = gameConfig.pairs.map(pair => ({ ...pair, uniqueId: Math.random() }));
+            cardsData.sort(() => Math.random() - 0.5);
+
+            cardsData.forEach(item => {
+                const card = document.createElement('div');
+                card.classList.add('card');
+                card.dataset.matchId = item.matchId;
+
+                const cardFront = document.createElement('div');
+                cardFront.classList.add('card-face', 'card-front');
+                if (gameConfig.cardBackImg) {
+                    cardFront.style.backgroundImage = `url('${gameConfig.cardBackImg}')`;
+                    cardFront.textContent = '';
+                } else {
+                    cardFront.textContent = '❓';
+                }
+
+                const cardBackFace = document.createElement('div');
+                cardBackFace.classList.add('card-face', 'card-back-face');
+
+                let soundUrl = '';
+                if (item.type === 'image') {
+                    cardBackFace.style.backgroundImage = `url('${item.content}')`;
+                    // La imatge s'adapta a la mida de la carta sense retallar-se ni deformar-se
+                    cardBackFace.style.backgroundSize = 'contain';
+                    cardBackFace.style.backgroundRepeat = 'no-repeat';
+                    cardBackFace.style.backgroundPosition = 'center';
+                    if (item.label) {
+                        const caption = document.createElement('div');
+                        caption.className = 'card-caption';
+                        caption.textContent = item.label;
+                        cardBackFace.appendChild(caption);
+                    }
+                    soundUrl = item.sound || '';
+                } else if (item.type === 'sound') {
+                    cardBackFace.textContent = item.label || t('soundDefault');
+                    soundUrl = item.content;
+                } else {
+                    cardBackFace.textContent = item.content;
+                    soundUrl = item.sound || '';
+                }
+
+                if (soundUrl) {
+                    card.dataset.soundUrl = soundUrl;
+                    if (!(item.type === 'sound' && !item.label)) {
+                        const badge = document.createElement('span');
+                        badge.className = 'sound-badge';
+                        badge.textContent = '🔊';
+                        cardBackFace.appendChild(badge);
+                    }
+                }
+
+                card.appendChild(cardFront);
+                card.appendChild(cardBackFace);
+
+                card.addEventListener('click', () => flipCard(card));
+                board.appendChild(card);
+            });
+
+            layoutBoard();
+        }
+
+        // Calcula columnes/files i una mida de carta única per a totes, per a que càpiguen sense scroll
+        function layoutBoard() {
+            const container = document.getElementById('game-container');
+            if (container.style.display !== 'flex') return;
+            const board = document.getElementById('game-board');
+            const cards = board.querySelectorAll('.card');
+            const n = cards.length;
+            if (!n) return;
+
+            const gap = 10, pad = 5;
+            const W = board.clientWidth - pad * 2;
+            const H = board.clientHeight - pad * 2;
+            const minRatio = 0.75, maxRatio = 1.5; // proporció amplada/alçada permesa
+
+            let best = { area: -1, w: 40, h: 40 };
+            for (let cols = 1; cols <= n; cols++) {
+                const rows = Math.ceil(n / cols);
+                let w = (W - gap * (cols - 1)) / cols;
+                let h = (H - gap * (rows - 1)) / rows;
+                if (w <= 0 || h <= 0) continue;
+                // Limita la proporció de la carta
+                if (w / h > maxRatio) w = h * maxRatio;
+                if (w / h < minRatio) h = w / minRatio;
+                const area = w * h;
+                if (area > best.area) best = { area, w, h };
+            }
+
+            const w = Math.floor(best.w), h = Math.floor(best.h);
+            const fontPx = Math.max(10, Math.min(36, Math.min(w * 0.2, h * 0.3)));
+            board.style.setProperty('--card-font', fontPx + 'px');
+            cards.forEach(c => {
+                c.style.width = w + 'px';
+                c.style.height = h + 'px';
+            });
+        }
+
+        window.addEventListener('resize', layoutBoard);
+
+
+        /* ================= Celebració: confeti + música ================= */
+        let confettiRaf = null;
+        let confettiParticles = [];
+        let audioCtx = null;
+        let musicMaster = null;
+        let musicTimeout = null;
+
+        function showCelebration() {
+            stopCardSounds();
+            document.getElementById('win-msg').textContent = t('winMsg', moves);
+            document.getElementById('win-panel').style.display = 'flex';
+            startConfetti();
+            playCelebrationMusic();
+        }
+
+        function playAgain() {
+            stopCelebration();
+            document.getElementById('win-panel').style.display = 'none';
+            flippedCards = [];
+            isLocked = false;
+            initGame();
+        }
+
+        function stopCelebration() {
+            if (confettiRaf) cancelAnimationFrame(confettiRaf);
+            confettiRaf = null;
+            confettiParticles = [];
+            const cv = document.getElementById('confetti-canvas');
+            const ctx = cv.getContext('2d');
+            ctx.clearRect(0, 0, cv.width, cv.height);
+            cv.style.display = 'none';
+            stopMusic();
+        }
+
+        /* ---- Confeti ---- */
+        function startConfetti() {
+            const cv = document.getElementById('confetti-canvas');
+            const ctx = cv.getContext('2d');
+            const colors = ['#bb86fc', '#03dac6', '#ffd54f', '#ff6e6e', '#64b5f6', '#81c784', '#ff9ff3', '#ffffff'];
+
+            function resize() {
+                cv.width = window.innerWidth;
+                cv.height = window.innerHeight;
+            }
+            resize();
+            window.addEventListener('resize', resize);
+            cv.style.display = 'block';
+            confettiParticles = [];
+
+            function burst(count, x, y, angleMin, angleMax, speedMin, speedMax) {
+                for (let i = 0; i < count; i++) {
+                    const a = (angleMin + Math.random() * (angleMax - angleMin)) * Math.PI / 180;
+                    const sp = speedMin + Math.random() * (speedMax - speedMin);
+                    confettiParticles.push({
+                        x: x, y: y,
+                        vx: Math.cos(a) * sp, vy: -Math.sin(a) * sp,
+                        w: 6 + Math.random() * 8, h: 4 + Math.random() * 6,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        rot: Math.random() * Math.PI * 2, vr: (Math.random() - 0.5) * 0.4,
+                        wobble: Math.random() * Math.PI * 2, round: Math.random() < 0.25
+                    });
+                }
+            }
+
+            const W = () => cv.width, H = () => cv.height;
+            // Canons de confeti als dos costats inferiors
+            burst(90, 0, H(), 50, 85, 12, 26);
+            burst(90, W(), H(), 95, 130, 12, 26);
+            setTimeout(() => { if (confettiRaf) { burst(70, 0, H(), 50, 85, 12, 24); burst(70, W(), H(), 95, 130, 12, 24); } }, 1500);
+
+            const rainUntil = performance.now() + 5500;
+            let last = performance.now();
+
+            function frame(now) {
+                const dt = Math.min(2.5, (now - last) / 16.67);
+                last = now;
+
+                if (now < rainUntil) {
+                    burst(3, Math.random() * W(), -10, 250, 290, 1, 4);
+                }
+
+                ctx.clearRect(0, 0, cv.width, cv.height);
+                confettiParticles = confettiParticles.filter(p => p.y < H() + 30);
+
+                confettiParticles.forEach(p => {
+                    p.vy += 0.35 * dt;           // gravetat
+                    p.vx *= Math.pow(0.985, dt); // fricció de l'aire
+                    p.vy = Math.min(p.vy, 7);    // velocitat terminal
+                    p.wobble += 0.1 * dt;
+                    p.x += (p.vx + Math.sin(p.wobble) * 1.2) * dt;
+                    p.y += p.vy * dt;
+                    p.rot += p.vr * dt;
+
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.rot);
+                    ctx.scale(1, Math.cos(p.wobble));   // efecte de gir 3D
+                    ctx.fillStyle = p.color;
+                    if (p.round) {
+                        ctx.beginPath();
+                        ctx.arc(0, 0, p.h / 1.5, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else {
+                        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    }
+                    ctx.restore();
+                });
+
+                if (confettiParticles.length > 0 || now < rainUntil) {
+                    confettiRaf = requestAnimationFrame(frame);
+                } else {
+                    confettiRaf = null;
+                    ctx.clearRect(0, 0, cv.width, cv.height);
+                    cv.style.display = 'none';
+                    window.removeEventListener('resize', resize);
+                }
+            }
+            if (confettiRaf) cancelAnimationFrame(confettiRaf);
+            confettiRaf = requestAnimationFrame(frame);
+        }
+
+        /* ---- Música de celebració (sintetitzada amb Web Audio, sense arxius externs) ---- */
+        function midiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+        function playCelebrationMusic() {
+            stopMusic();
+            try {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) return;
+                audioCtx = new AC();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                const ctx = audioCtx;
+                const t0 = ctx.currentTime + 0.1;
+                const beat = 0.4; // segons per temps
+
+                musicMaster = ctx.createGain();
+                musicMaster.gain.value = 0.28;
+                musicMaster.connect(ctx.destination);
+
+                function tone(type, freq, start, dur, vol) {
+                    const osc = ctx.createOscillator();
+                    const g = ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.value = freq;
+                    g.gain.setValueAtTime(0.0001, start);
+                    g.gain.exponentialRampToValueAtTime(vol, start + 0.02);
+                    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+                    osc.connect(g);
+                    g.connect(musicMaster);
+                    osc.start(start);
+                    osc.stop(start + dur + 0.05);
+                }
+
+                function kick(start) {
+                    const osc = ctx.createOscillator();
+                    const g = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(150, start);
+                    osc.frequency.exponentialRampToValueAtTime(40, start + 0.12);
+                    g.gain.setValueAtTime(0.9, start);
+                    g.gain.exponentialRampToValueAtTime(0.0001, start + 0.15);
+                    osc.connect(g);
+                    g.connect(musicMaster);
+                    osc.start(start);
+                    osc.stop(start + 0.2);
+                }
+
+                function hat(start) {
+                    const len = Math.floor(ctx.sampleRate * 0.05);
+                    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+                    const data = buf.getChannelData(0);
+                    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+                    const src = ctx.createBufferSource();
+                    src.buffer = buf;
+                    const hp = ctx.createBiquadFilter();
+                    hp.type = 'highpass';
+                    hp.frequency.value = 7000;
+                    const g = ctx.createGain();
+                    g.gain.setValueAtTime(0.25, start);
+                    g.gain.exponentialRampToValueAtTime(0.0001, start + 0.05);
+                    src.connect(hp);
+                    hp.connect(g);
+                    g.connect(musicMaster);
+                    src.start(start);
+                }
+
+                // Melodia: [nota MIDI, durada en temps]
+                const melody = [
+                    [72, .5], [76, .5], [79, .5], [84, 1], [79, .5], [84, 1.5],
+                    [86, .5], [84, .5], [83, .5], [84, .5], [88, 1], [86, 1],
+                    [84, .5], [88, .5], [91, .5], [88, .5], [84, .5], [79, .5], [84, 1],
+                    [86, .5], [83, .5], [79, .5], [83, .5]
+                ];
+                let pos = 0;
+                melody.forEach(([note, dur]) => {
+                    const start = t0 + pos * beat;
+                    tone('square', midiToFreq(note), start, dur * beat * 0.9, 0.22);
+                    tone('triangle', midiToFreq(note - 12), start, dur * beat * 0.9, 0.18);
+                    pos += dur;
+                });
+                // Acord final
+                const endStart = t0 + pos * beat;
+                [72, 76, 79, 84].forEach(n => tone('square', midiToFreq(n), endStart, 1.6, 0.16));
+                tone('triangle', midiToFreq(48), endStart, 1.6, 0.3);
+
+                // Baix i percussió
+                const bass = [48, 55, 48, 55, 53, 60, 53, 60, 55, 62, 55, 62, 48, 55, 48, 55];
+                bass.forEach((n, i) => {
+                    const start = t0 + i * beat;
+                    tone('triangle', midiToFreq(n), start, beat * 0.85, 0.3);
+                    kick(start);
+                    hat(start + beat / 2);
+                });
+
+                const totalMs = (pos * beat + 2.2) * 1000;
+                musicTimeout = setTimeout(stopMusic, totalMs);
+            } catch (e) {
+                console.log('Audio no disponible:', e);
+            }
+        }
+
+        function stopMusic() {
+            clearTimeout(musicTimeout);
+            musicTimeout = null;
+            try {
+                if (musicMaster && audioCtx) {
+                    musicMaster.gain.cancelScheduledValues(audioCtx.currentTime);
+                    musicMaster.gain.setValueAtTime(musicMaster.gain.value, audioCtx.currentTime);
+                    musicMaster.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.15);
+                }
+                const old = audioCtx;
+                audioCtx = null;
+                musicMaster = null;
+                if (old) setTimeout(() => old.close().catch(() => {}), 250);
+            } catch (e) {}
+        }
+
+
+        /* ================= So adjunt a les cartes ================= */
+        let activeAudios = [];
+        let toastTimer = null;
+
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.style.display = 'block';
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { el.style.display = 'none'; }, 4500);
+        }
+
+        function playCardSound(url) {
+            try {
+                const audio = new Audio();
+                audio.preload = 'auto';
+                audio.src = url;
+                activeAudios.push(audio);
+                const remove = () => { activeAudios = activeAudios.filter(a => a !== audio); };
+                audio.addEventListener('ended', remove);
+                audio.addEventListener('error', () => { remove(); showToast(t('soundError')); });
+                const result = audio.play();
+                if (result && result.catch) {
+                    result.catch(err => {
+                        remove();
+                        if (err && err.name !== 'AbortError') showToast(t('soundError'));
+                    });
+                }
+            } catch (e) {
+                showToast(t('soundError'));
+            }
+        }
+
+        function stopCardSounds() {
+            activeAudios.forEach(a => {
+                a.onerror = null;
+                a.pause();
+            });
+            activeAudios = [];
+        }
+
+        function flipCard(card) {
+            if (isLocked) return;
+            // Tocar una carta ja girada que té so el torna a reproduir
+            if (card.classList.contains('flipped')) {
+                if (card.dataset.soundUrl) playCardSound(card.dataset.soundUrl);
+                return;
+            }
+
+            card.classList.add('flipped');
+
+            if (card.dataset.soundUrl) {
+                playCardSound(card.dataset.soundUrl);
+            }
+
+            flippedCards.push(card);
+
+            if (flippedCards.length === 2) {
+                checkForMatch();
+            }
+        }
+
+        let sfxCtx = null;
+        function playFeedbackSound(isMatch) {
+            try {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) return;
+                if (!sfxCtx || sfxCtx.state === 'closed') sfxCtx = new AC();
+                if (sfxCtx.state === 'suspended') sfxCtx.resume();
+                const now = sfxCtx.currentTime;
+
+                if (isMatch) {
+                    // So breu d'encert (dues notes ascendents alegres)
+                    [587.33, 880].forEach((freq, i) => {
+                        const osc = sfxCtx.createOscillator();
+                        const gain = sfxCtx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now + i * 0.09);
+                        gain.gain.setValueAtTime(0.001, now + i * 0.09);
+                        gain.gain.exponentialRampToValueAtTime(0.22, now + i * 0.09 + 0.015);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.22);
+                        osc.connect(gain);
+                        gain.connect(sfxCtx.destination);
+                        osc.start(now + i * 0.09);
+                        osc.stop(now + i * 0.09 + 0.24);
+                    });
+                } else {
+                    // So breu d'errada (to greu descendent)
+                    const osc = sfxCtx.createOscillator();
+                    const gain = sfxCtx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(210, now);
+                    osc.frequency.exponentialRampToValueAtTime(135, now + 0.24);
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.exponentialRampToValueAtTime(0.14, now + 0.015);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    osc.connect(gain);
+                    gain.connect(sfxCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.27);
+                }
+            } catch (e) {}
+        }
+
+        function checkForMatch() {
+            moves++;
+            document.getElementById('moves').textContent = moves;
+            const [card1, card2] = flippedCards;
+
+            if (card1.dataset.matchId === card2.dataset.matchId) {
+                playFeedbackSound(true);
+                matchedPairs++;
+                flippedCards = [];
+                if (matchedPairs === gameConfig.pairs.length / 2) {
+                    clearInterval(timerInterval);
+                    setTimeout(showCelebration, 400);
+                }
+            } else {
+                playFeedbackSound(false);
+                isLocked = true;
+                setTimeout(() => {
+                    card1.classList.remove('flipped');
+                    card2.classList.remove('flipped');
+                    flippedCards = [];
+                    isLocked = false;
+                }, 1000);
+            }
+        }
+
+        function openPinModal() {
+            document.getElementById('pin-modal').style.display = 'flex';
+            document.querySelectorAll('.pin-digit').forEach(input => input.value = '');
+            document.querySelector('.pin-digit').focus();
+        }
+
+        function closeModals() {
+            document.getElementById('pin-modal').style.display = 'none';
+            document.getElementById('config-panel').style.display = 'none';
+            document.getElementById('win-panel').style.display = 'none';
+        }
+
+        function setupPinInputs() {
+            const inputs = document.querySelectorAll('.pin-digit');
+            inputs.forEach((input, index) => {
+                input.addEventListener('input', (e) => {
+                    if (e.target.value && index < inputs.length - 1) {
+                        inputs[index + 1].focus();
+                    }
+                });
+                input.addEventListener('keydown', (e) => {
+                    if (e.key === 'Backspace' && !input.value && index > 0) {
+                        inputs[index - 1].focus();
+                    }
+                    if (e.key === 'Enter') {
+                        checkPin();
+                    }
+                });
+            });
+        }
+
+        function checkPin() {
+            const inputs = document.querySelectorAll('.pin-digit');
+            let enteredPin = '';
+            inputs.forEach(input => enteredPin += input.value);
+
+            if (enteredPin === '1357') {
+                closeModals();
+                openConfigPanel();
+            } else {
+                alert(t('wrongPin'));
+                inputs.forEach(input => input.value = '');
+                inputs[0].focus();
+            }
+        }
+
+        function openConfigPanel() {
+            document.getElementById('config-panel').style.display = 'flex';
+            document.getElementById('config-back-url').value = gameConfig.cardBackImg;
+            document.getElementById('config-timer-enabled').checked = gameConfig.timerEnabled;
+            document.getElementById('config-timer-limit').value = gameConfig.timerLimit;
+            
+            const container = document.getElementById('pairs-container');
+            container.innerHTML = '';
+
+            let index = 0;
+            for (let i = 0; i < gameConfig.pairs.length; i += 2) {
+                if (gameConfig.pairs[i] && gameConfig.pairs[i+1]) {
+                    index++;
+                    addPairFieldToDOM(index, gameConfig.pairs[i], gameConfig.pairs[i+1]);
+                }
+            }
+        }
+
+        function addPairField() {
+            const id = document.querySelectorAll('.pair-item').length + 1;
+            addPairFieldToDOM(id, { type: 'text', content: '' }, { type: 'text', content: '' });
+        }
+
+        function addPairFieldItem(container, labelText, typeVal, contentVal, labelVal = '', soundVal = '') {
+            const div = document.createElement('div');
+
+            const label = document.createElement('label');
+            label.textContent = labelText;
+            div.appendChild(label);
+
+            const select = document.createElement('select');
+            select.className = 'p-type';
+            [['text', 'optText'], ['image', 'optImage'], ['sound', 'optSound']].forEach(([val, key]) => {
+                const o = document.createElement('option');
+                o.value = val;
+                o.textContent = t(key);
+                if (typeVal === val) o.selected = true;
+                select.appendChild(o);
+            });
+            select.addEventListener('change', () => changeType(select));
+            div.appendChild(select);
+
+            const content = document.createElement('input');
+            content.type = 'text';
+            content.className = 'p-content';
+            content.value = contentVal || '';
+            content.placeholder = t('phContent');
+            content.style.marginTop = '4px';
+            div.appendChild(content);
+
+            // Text opcional (sobre la imatge, o etiqueta d'una carta de so)
+            const lbl = document.createElement('input');
+            lbl.type = 'text';
+            lbl.className = 'p-label';
+            lbl.value = labelVal || '';
+            lbl.placeholder = t('phLabel');
+            lbl.style.marginTop = '4px';
+            div.appendChild(lbl);
+
+            // So adjunt (opcional) per a cartes de text o d'imatge
+            const row = document.createElement('div');
+            row.className = 'p-sound-row';
+            const snd = document.createElement('input');
+            snd.type = 'text';
+            snd.className = 'p-sound';
+            snd.value = soundVal || '';
+            snd.placeholder = t('phSound');
+            const test = document.createElement('button');
+            test.type = 'button';
+            test.textContent = t('preview');
+            test.addEventListener('click', () => {
+                const url = (select.value === 'sound' ? content.value : snd.value).trim();
+                if (url) playCardSound(url);
+            });
+            row.appendChild(snd);
+            row.appendChild(test);
+            div.appendChild(row);
+
+            container.appendChild(div);
+            changeType(select);
+        }
+
+        function addPairFieldToDOM(index, item1, item2) {
+            const container = document.getElementById('pairs-container');
+            const itemDiv = document.createElement('div');
+            itemDiv.classList.add('pair-item');
+
+            itemDiv.innerHTML = `<strong>${t('pair')} ${index}</strong> <button onclick="this.parentElement.remove()" style="float:right; background:#cf6679; color:#121212; padding:2px 6px; font-size:0.75rem;">${t('remove')}</button>`;
+            
+            const subContainer1 = document.createElement('div');
+            subContainer1.style.margin = '4px 0';
+            addPairFieldItem(subContainer1, t('elemA'), item1.type, item1.content, item1.label || '', item1.sound || '');
+
+            const subContainer2 = document.createElement('div');
+            subContainer2.style.margin = '4px 0';
+            addPairFieldItem(subContainer2, t('elemB'), item2.type, item2.content, item2.label || '', item2.sound || '');
+
+            itemDiv.appendChild(subContainer1);
+            itemDiv.appendChild(subContainer2);
+            container.appendChild(itemDiv);
+        }
+
+        function changeType(selectElem) {
+            const parent = selectElem.parentElement;
+            const type = selectElem.value;
+            const labelInput = parent.querySelector('.p-label');
+            const soundRow = parent.querySelector('.p-sound-row');
+            // Text opcional: per a imatges (peu de foto) i cartes de so
+            labelInput.style.display = (type === 'image' || type === 'sound') ? 'block' : 'none';
+            // So adjunt: per a text i imatge (a la carta de so, el contingut ja és el so)
+            soundRow.style.display = (type === 'sound') ? 'none' : 'flex';
+        }
+
+        function gatherCurrentConfig() {
+            let tempBackImg = document.getElementById('config-back-url').value.trim();
+            let timerEnabled = document.getElementById('config-timer-enabled').checked;
+            let timerLimit = parseInt(document.getElementById('config-timer-limit').value) || 60;
+            
+            const pairElements = document.querySelectorAll('.pair-item');
+            let currentPairs = [];
+            let matchIdCounter = 1;
+
+            pairElements.forEach(elem => {
+                const selects = elem.querySelectorAll('.p-type');
+                const contents = elem.querySelectorAll('.p-content');
+                const labels = elem.querySelectorAll('.p-label');
+                const sounds = elem.querySelectorAll('.p-sound');
+
+                if(contents[0].value.trim() && contents[1].value.trim()) {
+                    currentPairs.push({
+                        type: selects[0].value,
+                        content: contents[0].value.trim(),
+                        label: selects[0].value === 'text' ? '' : labels[0].value.trim(),
+                        sound: selects[0].value === 'sound' ? '' : sounds[0].value.trim(),
+                        matchId: matchIdCounter
+                    });
+                    currentPairs.push({
+                        type: selects[1].value,
+                        content: contents[1].value.trim(),
+                        label: selects[1].value === 'text' ? '' : labels[1].value.trim(),
+                        sound: selects[1].value === 'sound' ? '' : sounds[1].value.trim(),
+                        matchId: matchIdCounter
+                    });
+                    matchIdCounter++;
+                }
+            });
+
+            const defaults = buildDefaultPairs();
+            const isDefault = currentPairs.length === defaults.length && currentPairs.every((p, i) =>
+                p.type === 'text' && !p.label && !p.sound && p.content === defaults[i].content && p.matchId === defaults[i].matchId);
+
+            return { cardBackImg: tempBackImg, timerEnabled: timerEnabled, timerLimit: timerLimit, isDefault: isDefault, pairs: currentPairs };
+        }
+
+        function saveConfig() {
+            const config = gatherCurrentConfig();
+            if (config.pairs.length > 0) {
+                gameConfig = config;
+                closeModals();
+                if (document.getElementById('game-container').style.display === 'flex') {
+                    initGame();
+                }
+            } else {
+                alert(t('needPair'));
+            }
+        }
+
+        function exportConfigJson() {
+            const config = gatherCurrentConfig();
+            if (config.pairs.length === 0) {
+                alert(t('noPairsExport'));
+                return;
+            }
+
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(config, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", "memory_config.json");
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        function importConfigJson(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedData = JSON.parse(e.target.result);
+                    if (importedData.pairs && Array.isArray(importedData.pairs)) {
+                        importedData.isDefault = false;
+                        gameConfig = importedData;
+                        closeModals();
+                        if (document.getElementById('game-container').style.display === 'flex') {
+                            initGame();
+                        }
+                        alert(t('loaded'));
+                    } else {
+                        alert(t('badJson'));
+                    }
+                } catch (error) {
+                    alert(t('errJson'));
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function exportConfigHtml() {
+            const config = gatherCurrentConfig();
+            if (config.pairs.length === 0) {
+                alert(t('noPairsHtml'));
+                return;
+            }
+
+            closeModals();
+
+            // Treballem sobre una còpia del document i la deixem en l'estat inicial net
+            const clone = document.documentElement.cloneNode(true);
+            clone.setAttribute('lang', 'ca');
+            clone.querySelector('title').textContent = 'Memory';
+            clone.querySelector('#game-board').innerHTML = '';
+            clone.querySelector('#pairs-container').innerHTML = '';
+            clone.querySelector('#moves').textContent = '0';
+            clone.querySelector('#timer-container').style.display = 'none';
+            clone.querySelector('#toast').style.display = 'none';
+            clone.querySelector('#lang-screen').style.display = 'flex';      // comença per l'idioma
+            ['#start-screen', '#game-container', '#pin-modal', '#config-panel', '#win-panel'].forEach(sel => {
+                clone.querySelector(sel).style.display = 'none';
+            });
+
+            // Substitueix la configuració integrada pel valor actual (URLs, textos, etiquetes, temps...)
+            const START = '/*CONFIG' + '_START*/';
+            const END = '/*CONFIG' + '_END*/';
+            const json = JSON.stringify(config, null, 4)
+                .replace(/</g, '\\u003c')        // evita que el text puga tancar l'etiqueta de l'script
+                .replace(/\u2028/g, '\\u2028')
+                .replace(/\u2029/g, '\\u2029');
+            const newBlock = START + '\n        let gameConfig = ' + json + ';\n        ' + END;
+
+            let replaced = false;
+            clone.querySelectorAll('script').forEach(script => {
+                const code = script.textContent;
+                const a = code.indexOf(START);
+                const b = code.indexOf(END, a + START.length);
+                if (a !== -1 && b !== -1 && !replaced) {
+                    script.textContent = code.slice(0, a) + newBlock + code.slice(b + END.length);
+                    replaced = true;
+                }
+            });
+
+            if (!replaced) {
+                alert(t('errJson'));
+                return;
+            }
+
+            const htmlContent = '<!DOCTYPE html>\n' + clone.outerHTML;
+
+            const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.href = url;
+            downloadAnchor.download = "joc_memory_personalitzat.html";
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+            URL.revokeObjectURL(url);
+        }
+    </script>
+
+</body></html>
